@@ -4,6 +4,7 @@
 
 1. [File del modulo](#file-del-modulo)
 2. [Flusso di classificazione](#flusso-di-classificazione)
+   - [Esempio di richiesta con una foto](#esempio-di-richiesta-con-una-foto)
 3. [Occasione](#occasione)
 4. [Stagione](#stagione)
 5. [Stile](#stile)
@@ -39,6 +40,40 @@
    `None` in Python. Una risposta assente o con un valore fuori tassonomia
    genera un errore. L'iteratore emette il risultato solo quando sono
    disponibili tutte e tre le risposte dell'outfit.
+
+### Esempio di richiesta con una foto
+
+Nella richiesta per lo stile, `state` contiene i metadati e le foto
+dell'outfit. `questions.style` contiene la domanda `choice` e le classi
+tra cui Jev può scegliere. L'esempio abbrevia i metadati, il Base64
+dell'immagine e l'elenco delle classi.
+
+```json
+{
+  "model": "typesafe/jev-1.14",
+  "state": [
+    {"type": "text", "text": "{\"target_outfit\":{\"title\":\"Preppy Grunge\"}}"},
+    {"type": "text", "text": "Photo of target garment 198418456"},
+    {
+      "type": "image_url",
+      "image_url": {"url": "data:image/jpeg;base64,/9j/4AAQ..."}
+    }
+  ],
+  "questions": {
+    "style": {
+      "type": "choice",
+      "instructions": "Choose the dominant aesthetic of the target outfit.",
+      "criteria": {
+        "grunge": "Combat boots, distressed denim and informal layering.",
+        "preppy": "Collegiate style, pleated skirts and loafers.",
+        "unknown": "Insufficient evidence to identify a dominant style."
+      }
+    }
+  }
+}
+```
+
+Il classificatore legge la scelta in `response["answers"]["style"]["choice"]`.
 
 ## Occasione
 
