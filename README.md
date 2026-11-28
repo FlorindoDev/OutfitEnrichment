@@ -4,7 +4,9 @@
 
 1. [Ambiente virtuale](#ambiente-virtuale)
 2. [Modulo data](data/README.md)
-3. [Test](#test)
+3. [Modulo model](model/README.md)
+4. [Modulo classification](classification/README.md)
+5. [Test](#test)
 
 ## Ambiente virtuale
 
