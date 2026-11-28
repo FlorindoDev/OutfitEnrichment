@@ -1,10 +1,13 @@
 import io
 import json
 import unittest
+from base64 import b64decode, b64encode
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+
+from PIL import Image
 
 from classification import OutfitClassification, classify_outfits
 from classification.examples import load_examples
@@ -16,7 +19,9 @@ class OutfitClassificationTest(unittest.TestCase):
     def test_sends_example_image_only_for_its_field(self) -> None:
         dataset = FashionDataset("polyvore", "test", [Outfit("1", (), "New outfit")], {})
         annotated = FashionDataset("polyvore", "train", [Outfit("2", (), "Grunge")], {})
-        image = "data:image/jpeg;base64,/9j/2Q=="
+        with io.BytesIO() as photo:
+            Image.new("RGB", (528, 176), "black").save(photo, format="JPEG")
+            image = f"data:image/jpeg;base64,{b64encode(photo.getvalue()).decode('ascii')}"
         with TemporaryDirectory() as directory:
             path = Path(directory) / "examples.json"
             path.write_text(json.dumps([
@@ -43,7 +48,12 @@ class OutfitClassificationTest(unittest.TestCase):
         self.assertEqual(example["labels"], {"style": "grunge"})
         self.assertNotIn("image", example)
         self.assertEqual(style_state[1]["text"], "Photo grid of example outfit 2")
-        self.assertEqual(style_state[2]["image_url"]["url"], image)
+        header, encoded = style_state[2]["image_url"]["url"].split(",", 1)
+        self.assertEqual(header, "data:image/jpeg;base64")
+        with Image.open(io.BytesIO(b64decode(encoded))) as padded:
+            self.assertEqual(padded.size, (528, 280))
+            self.assertEqual(padded.getpixel((264, 0)), (255, 255, 255))
+            self.assertEqual(padded.getpixel((264, 140)), (0, 0, 0))
 
     def test_sends_three_choice_requests_with_the_same_outfit_and_examples(self) -> None:
         @contextmanager

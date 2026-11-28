@@ -1,13 +1,20 @@
 import json
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from collections.abc import Iterable
+from io import BytesIO
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageOps
 
 from data import FashionDataset
 
 from .outfits import outfit_metadata
 from .taxonomy import OUTFIT_QUESTIONS
+
+_MIN_IMAGE_SIDE = 280
+_MAX_IMAGE_SIDE = 1568
+_IMAGE_FORMATS = {"data:image/jpeg;base64": "JPEG", "data:image/png;base64": "PNG"}
 
 
 def load_examples(
@@ -52,17 +59,31 @@ def load_examples(
 
 
 def _image_url(value: Any, index: int) -> str:
-    if isinstance(value, str):
-        header, _, encoded = value.partition(",")
-        signatures = {
-            "data:image/jpeg;base64": b"\xff\xd8",
-            "data:image/png;base64": b"\x89PNG\r\n\x1a\n",
-        }
-        signature = signatures.get(header)
-        if signature is not None:
-            try:
-                if b64decode(encoded, validate=True).startswith(signature):
-                    return value
-            except ValueError:
-                pass
-    raise ValueError(f"Invalid image in example {index}. Expected a JPEG or PNG Base64 data URL.")
+    message = f"Invalid image in example {index}. Expected a still JPEG or PNG Base64 data URL."
+    if not isinstance(value, str):
+        raise ValueError(message)
+    header, _, encoded = value.partition(",")
+    image_format = _IMAGE_FORMATS.get(header)
+    if image_format is None:
+        raise ValueError(message)
+
+    try:
+        with Image.open(BytesIO(b64decode(encoded, validate=True)), formats=[image_format]) as image:
+            if getattr(image, "is_animated", False):
+                raise ValueError(message)
+            if min(image.size) >= _MIN_IMAGE_SIDE and max(image.size) <= _MAX_IMAGE_SIDE:
+                image.load()
+                return value
+
+            image.thumbnail((_MAX_IMAGE_SIDE, _MAX_IMAGE_SIDE))
+            horizontal = max(0, _MIN_IMAGE_SIDE - image.width)
+            vertical = max(0, _MIN_IMAGE_SIDE - image.height)
+            left, top = horizontal // 2, vertical // 2
+            border = (left, top, horizontal - left, vertical - top)
+            mode = "RGB" if image_format == "JPEG" else "RGBA"
+            padded = ImageOps.expand(image.convert(mode), border=border, fill="white")
+            with BytesIO() as output:
+                padded.save(output, format=image_format)
+                return f"{header},{b64encode(output.getvalue()).decode('ascii')}"
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        raise ValueError(message) from error

@@ -6,7 +6,8 @@
 2. [Modulo data](data/README.md)
 3. [Modulo model](model/README.md)
 4. [Modulo classification](classification/README.md)
-5. [Test](#test)
+5. [Modulo viewer](viewer/README.md)
+6. [Test](#test)
 
 ## Ambiente virtuale
 

@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -64,8 +65,20 @@ class OpenRouterLDM:
         )
         request.add_unredirected_header("Authorization", f"Bearer {self._api_key}")
 
-        with urlopen(request, timeout=60) as response:
-            result = json.load(response)
+        try:
+            with urlopen(request, timeout=60) as response:
+                result = json.load(response)
+        except HTTPError as error:
+            message = error.reason
+            with error:
+                try:
+                    body = json.loads(error.read(8192))
+                except (OSError, ValueError):
+                    body = {}
+            details = body.get("error") if isinstance(body, dict) else None
+            if isinstance(details, dict) and isinstance(details.get("message"), str):
+                message = details["message"].replace(self._api_key, "[redacted]")[:1000]
+            raise RuntimeError(f"OpenRouter Decisions HTTP {error.code}: {message}") from None
         if not isinstance(result, dict) or not isinstance(result.get("answers"), dict):
             raise ValueError("OpenRouter returned an invalid Decisions response.")
         return result
