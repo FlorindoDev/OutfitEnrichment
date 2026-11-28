@@ -28,7 +28,8 @@ class ClassificationCliTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             examples = Path(directory) / "examples.json"
             examples.write_text(
-                '[{"target":"style","outfit_id":"1","label":"grunge"},'
+                '[{"target":"style","outfit_id":"1","label":"grunge",'
+                '"image":"data:image/jpeg;base64,/9j/2Q=="},'
                 '{"target":"occasion","outfit_id":"1","label":null}]',
                 encoding="utf-8",
             )

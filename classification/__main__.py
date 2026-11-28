@@ -52,7 +52,10 @@ def main() -> None:
         )
         for split in splits
     }
-    examples = load_examples(args.examples, datasets.values()) if args.examples else ()
+    examples = (
+        load_examples(args.examples, datasets.values(), include_images=not args.no_images)
+        if args.examples else ()
+    )
     if args.split == "all":
         dataset = replace(
             datasets["train"],

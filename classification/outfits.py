@@ -74,10 +74,24 @@ def _question_state(
 ) -> DecisionState:
     state: dict[str, Any] = {"target_outfit": target}
     selected = [example for example in examples if example.get("outfit_id") != outfit_id]
+    example_photos = []
     if selected:
-        state["examples"] = selected
-    if photos:
-        return [{"type": "text", "text": json.dumps(state, ensure_ascii=False)}, *photos]
+        state["examples"] = []
+        for example in selected:
+            metadata = example.copy()
+            image = metadata.pop("image", None)
+            state["examples"].append(metadata)
+            if image:
+                example_photos.extend([
+                    {"type": "text", "text": f"Photo grid of example outfit {example['outfit_id']}"},
+                    {"type": "image_url", "image_url": {"url": image}},
+                ])
+    if photos or example_photos:
+        return [
+            {"type": "text", "text": json.dumps(state, ensure_ascii=False)},
+            *example_photos,
+            *photos,
+        ]
     return state
 
 

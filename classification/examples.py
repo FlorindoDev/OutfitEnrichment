@@ -1,4 +1,5 @@
 import json
+from base64 import b64decode
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,12 @@ from .outfits import outfit_metadata
 from .taxonomy import OUTFIT_QUESTIONS
 
 
-def load_examples(path: Path, datasets: Iterable[FashionDataset]) -> dict[str, list[dict[str, Any]]]:
+def load_examples(
+    path: Path,
+    datasets: Iterable[FashionDataset],
+    *,
+    include_images: bool = True,
+) -> dict[str, list[dict[str, Any]]]:
     """Resolve annotated outfit IDs and group the examples by target field."""
     rows = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(rows, list):
@@ -34,9 +40,29 @@ def load_examples(path: Path, datasets: Iterable[FashionDataset]) -> dict[str, l
         seen.add((target, outfit_id))
 
         dataset, outfit = outfits[outfit_id]
-        examples.setdefault(target, []).append({
+        example = {
             "outfit_id": outfit_id,
             "outfit": outfit_metadata(dataset, outfit),
             "labels": {target: choice},
-        })
+        }
+        if include_images and "image" in row:
+            example["image"] = _image_url(row["image"], index)
+        examples.setdefault(target, []).append(example)
     return examples
+
+
+def _image_url(value: Any, index: int) -> str:
+    if isinstance(value, str):
+        header, _, encoded = value.partition(",")
+        signatures = {
+            "data:image/jpeg;base64": b"\xff\xd8",
+            "data:image/png;base64": b"\x89PNG\r\n\x1a\n",
+        }
+        signature = signatures.get(header)
+        if signature is not None:
+            try:
+                if b64decode(encoded, validate=True).startswith(signature):
+                    return value
+            except ValueError:
+                pass
+    raise ValueError(f"Invalid image in example {index}. Expected a JPEG or PNG Base64 data URL.")

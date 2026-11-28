@@ -135,6 +135,14 @@ Il comando cerca gli ID in tutti gli split della variante scelta. Per gli
 esempi usa il titolo, la descrizione e i metadati dei capi. Un outfit può
 comparire una volta per ciascun campo.
 
+Ogni riga può includere `image`, una foto o griglia JPEG o PNG in formato
+data URL Base64, per esempio `data:image/jpeg;base64,...`. Jev riceve
+l'immagine insieme agli esempi annotati del campo richiesto. Con
+`--no-images` vengono usati solo i metadati, anche per gli esempi.
+Il file [examples.json](../examples.json) contiene 23 esempi con immagini,
+uno per ciascuna classe delle tre tabelle. L'[anteprima degli outfit](../examples-preview.jpg)
+raggruppa le griglie per occasione, stagione e stile.
+
 ## Flag del comando
 
 | Flag | Valore predefinito | Cosa fa |
