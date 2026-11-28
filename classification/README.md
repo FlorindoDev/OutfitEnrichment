@@ -150,6 +150,7 @@ raggruppa le griglie per occasione, stagione e stile.
 | `--output FILE` | `classifications.json` | Indica dove salvare il JSON con le classificazioni. |
 | `--examples FILE` | Nessun file | Carica gli esempi annotati dal JSON per il few-shot. |
 | `--split SPLIT` | `all` | Seleziona gli outfit da classificare. Accetta `all`, `train`, `validation` o `test`. Con `all` classifica ogni ID una sola volta. |
+| `--limit N` | Tutti gli outfit selezionati | Classifica al massimo i primi `N` outfit della selezione. Accetta un intero positivo. |
 | `--variant VARIANTE` | `nondisjoint` | Seleziona la variante di Polyvore. Accetta `nondisjoint` o `disjoint`. |
 | `--model ID` | `typesafe/jev-1.14` | Seleziona il modello decisionale da chiamare su OpenRouter. |
 | `--no-images` | Disattivato, foto incluse quando disponibili | Usa solo i metadati testuali dell'outfit e dei capi. |

@@ -32,10 +32,13 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("classifications.json"))
     parser.add_argument("--examples", type=Path)
     parser.add_argument("--split", choices=("all", *_SPLITS), default="all")
+    parser.add_argument("--limit", type=int, metavar="N", help="Classify at most N outfits.")
     parser.add_argument("--variant", choices=("nondisjoint", "disjoint"), default="nondisjoint")
     parser.add_argument("--model", default="typesafe/jev-1.14")
     parser.add_argument("--no-images", action="store_true")
     args = parser.parse_args()
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be a positive integer.")
     if args.examples and args.examples.resolve() == args.output.resolve():
         parser.error("--examples and --output must use different files.")
 
@@ -65,6 +68,9 @@ def main() -> None:
         )
     else:
         dataset = datasets[args.split]
+
+    if args.limit is not None:
+        dataset = replace(dataset, outfits=dataset.outfits[:args.limit])
 
     _write_classifications(args.output, classify_outfits(dataset, model, examples=examples))
 

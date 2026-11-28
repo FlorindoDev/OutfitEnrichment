@@ -10,6 +10,30 @@ from data import FashionDataset, Garment, Outfit
 
 
 class ClassificationCliTest(unittest.TestCase):
+    def test_limit_classifies_only_the_first_outfit_of_the_selected_split(self) -> None:
+        dataset = FashionDataset(
+            "polyvore", "validation", [Outfit("1", (), "First"), Outfit("2", (), "Second")], {},
+        )
+
+        def decide(state, questions):
+            field = next(iter(questions))
+            return {"answers": {field: {"type": "choice", "choice": "unknown"}}}
+
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "classifications.json"
+            arguments = ["classification", "--split", "validation", "--limit", "1", "--output", str(output)]
+            with patch("sys.argv", arguments), patch("classification.__main__.OpenRouterLDM") as router, patch(
+                "classification.__main__.load_dataset", return_value=dataset,
+            ):
+                router.return_value.decide.side_effect = decide
+                main()
+
+            self.assertEqual(
+                json.loads(output.read_text(encoding="utf-8")),
+                [{"outfit_id": "1", "occasion": None, "season": None, "style": None}],
+            )
+        self.assertEqual(router.return_value.decide.call_count, 3)
+
     def test_writes_catalog_json_and_sends_examples_only_to_the_matching_target(self) -> None:
         datasets = {
             "train": FashionDataset(
