@@ -168,6 +168,9 @@ e lancia il comando dalla root del progetto.
 python -m classification --examples examples.json --output classifications.json
 ```
 
+Il comando stampa l'avanzamento nel terminale ogni 10 outfit completati,
+per esempio `Classificati 10/50 outfit`.
+
 Il file di output contiene un array, con un record per outfit. Il comando
 lo scrive nella cartella indicata solo dopo aver completato tutte le
 classificazioni. Un'esecuzione riuscita sostituisce il file di output se

@@ -1,6 +1,7 @@
 import argparse
 import json
-from collections.abc import Iterable
+import sys
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -13,6 +14,15 @@ from .examples import load_examples
 from .outfits import OutfitClassification, classify_outfits
 
 _SPLITS = ("train", "validation", "test")
+
+
+def _report_progress(
+    results: Iterable[OutfitClassification], total: int
+) -> Iterator[OutfitClassification]:
+    for count, result in enumerate(results, start=1):
+        if count % 10 == 0:
+            print(f"Classificati {count}/{total} outfit", file=sys.stderr, flush=True)
+        yield result
 
 
 def _write_classifications(path: Path, results: Iterable[OutfitClassification]) -> None:
@@ -72,7 +82,8 @@ def main() -> None:
     if args.limit is not None:
         dataset = replace(dataset, outfits=dataset.outfits[:args.limit])
 
-    _write_classifications(args.output, classify_outfits(dataset, model, examples=examples))
+    results = classify_outfits(dataset, model, examples=examples)
+    _write_classifications(args.output, _report_progress(results, len(dataset.outfits)))
 
 
 if __name__ == "__main__":
