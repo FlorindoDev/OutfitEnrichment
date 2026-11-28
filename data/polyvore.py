@@ -51,7 +51,7 @@ class PolyvoreSource:
     root: Path = Path(".datasets/polyvore")
     variant: Literal["nondisjoint", "disjoint"] = "nondisjoint"
     split: Literal["train", "validation", "test"] = "train"
-    include_images: bool = False
+    include_images: bool = True
 
     def __post_init__(self) -> None:
         if self.variant not in ("nondisjoint", "disjoint"):

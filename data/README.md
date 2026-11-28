@@ -72,7 +72,7 @@ Il capo `201` compare in entrambi gli outfit. Nel dizionario dei capi occupa una
 
 ### Download e lettura
 
-`PolyvoreSource` controlla se lo split scelto e i suoi metadati sono già in locale. Scarica solo i file mancanti da una revisione fissa su Hugging Face. La cartella predefinita è `.datasets/polyvore/`. Quando i file richiesti sono già presenti, il caricamento funziona anche offline. [Polyvore su Hugging Face](https://huggingface.co/datasets/Stylique/Polyvore)
+`PolyvoreSource` controlla se lo split scelto e i suoi metadati sono già in locale. Scarica solo i file mancanti da una revisione fissa su Hugging Face. La cartella predefinita è `.datasets/polyvore/`. Quando i file richiesti sono già presenti, il caricamento funziona anche offline.
 
 La sorgente legge uno split alla volta. Le varianti disponibili sono `nondisjoint` e `disjoint`, ciascuna con gli split `train`, `validation` e `test`. Per impostazione predefinita carica `train` della variante `nondisjoint`. I metadati dei capi e degli outfit sono condivisi tra gli split e vengono riutilizzati dai file locali.
 
@@ -82,7 +82,7 @@ La sorgente legge uno split alla volta. Le varianti disponibili sono `nondisjoin
 
 ### Immagini
 
-Le immagini sono opzionali. Quando vengono richieste, la sorgente scarica un archivio ZIP di circa 2,5 GB. Il dataset normalizzato permette di leggere una foto alla volta direttamente dall'archivio usando l'ID del capo. Se la foto manca, la lettura restituisce un valore assente. [File del dataset](https://huggingface.co/datasets/Stylique/Polyvore/tree/main)
+Le immagini sono incluse per impostazione predefinita. Se manca in locale, la sorgente scarica un archivio ZIP di circa 2,5 GB. Per caricare solo i metadati, passa `include_images=False` a `PolyvoreSource`. Il dataset normalizzato permette di leggere una foto alla volta direttamente dall'archivio usando l'ID del capo. Se la foto manca, la lettura restituisce un valore assente.
 
 ## Interfaccia pubblica del modulo
 

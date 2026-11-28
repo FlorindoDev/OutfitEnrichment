@@ -51,7 +51,7 @@ class PolyvoreTest(unittest.TestCase):
             source = PolyvoreSource(root, variant="disjoint", split="validation")
 
             with patch("data.polyvore.hf_hub_download", side_effect=download) as hub:
-                dataset = load_dataset(source, PolyvoreNormalizer())
+                dataset = load_dataset(replace(source, include_images=False), PolyvoreNormalizer())
                 self.assertEqual(
                     [call.kwargs["filename"] for call in hub.call_args_list],
                     ["disjoint/valid.json", "polyvore_item_metadata.json"],
@@ -70,7 +70,6 @@ class PolyvoreTest(unittest.TestCase):
                 )
 
                 hub.reset_mock()
-                source = replace(source, include_images=True)
                 dataset = load_dataset(source, PolyvoreNormalizer())
                 hub.assert_called_once()
                 self.assertEqual(hub.call_args.kwargs["filename"], "images.zip")
