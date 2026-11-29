@@ -17,7 +17,7 @@ class PolyvoreTest(unittest.TestCase):
                 {
                     "set_id": "1",
                     "items": [
-                        {"item_id": "20", "index": 2},
+                        {"item_id": "20", "index": 7},
                         {"item_id": "10", "index": 1},
                     ],
                 },
@@ -25,13 +25,18 @@ class PolyvoreTest(unittest.TestCase):
             ],
             "polyvore_item_metadata.json": {
                 "10": {
+                    "title": "",
                     "url_name": " coat ",
                     "description": " Wool ",
                     "semantic_category": "outerwear",
+                    "category_id": "14",
+                    "catgeories": ["Clothing", "Coats"],
+                    "related": "",
                 },
                 "30": {"title": "Outside this split"},
             },
         }
+        outfit_metadata = {"title": " Winter outfit ", "url_name": "winter layers"}
 
         def download(*, filename, local_dir, **kwargs):
             path = local_dir / filename
@@ -46,7 +51,7 @@ class PolyvoreTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "polyvore_outfit_titles.json").write_text(
-                '{"1": {"title": " Winter outfit "}}', encoding="utf-8"
+                json.dumps({"1": outfit_metadata}), encoding="utf-8"
             )
             source = PolyvoreSource(root, variant="disjoint", split="validation")
 
@@ -63,10 +68,16 @@ class PolyvoreTest(unittest.TestCase):
                 )
                 self.assertEqual(dataset.outfits[0].title, "Winter outfit")
                 self.assertEqual(dataset.outfits[0].garment_ids, ("10", "20"))
+                self.assertEqual(dataset.outfits[0].metadata, outfit_metadata)
+                self.assertEqual(dataset.outfits[0].source_record, files["disjoint/valid.json"][0])
                 self.assertIsNone(dataset.outfits[1].title)
+                self.assertIsNone(dataset.outfits[1].metadata)
                 self.assertEqual(
                     dataset.garments,
-                    {"10": Garment("10", "coat", "Wool", "outerwear"), "20": Garment("20")},
+                    {
+                        "10": Garment("10", "coat", "Wool", "outerwear", files["polyvore_item_metadata.json"]["10"]),
+                        "20": Garment("20"),
+                    },
                 )
 
                 hub.reset_mock()

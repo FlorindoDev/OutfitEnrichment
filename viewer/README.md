@@ -24,7 +24,8 @@ Puoi scorrere gli outfit o cercarne uno per ID.
 Il server indicizza gli split già scaricati in `.datasets/polyvore`. La
 pagina legge dal JSON l'ID e le etichette di occasione, stagione e stile. Per
 lo stesso ID il server recupera titolo e capi dai dati Polyvore e legge le
-foto in `images.zip`.
+foto in `images.zip`. Sotto la galleria puoi aprire i record normalizzati
+dell'outfit e dei singoli capi, con i metadati originali.
 Se scarichi altri split mentre il server è attivo, riavvialo per indicizzarli.
 
 ## File del modulo

@@ -2,7 +2,7 @@ import json
 from base64 import b64encode
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import nullcontext
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
 from data import FashionDataset, Outfit
@@ -59,10 +59,19 @@ def classify_outfits(
 
 
 def outfit_metadata(dataset: FashionDataset, outfit: Outfit) -> dict[str, Any]:
+    garments = (dataset.garments[item_id] for item_id in outfit.garment_ids)
     return {
         "title": outfit.title,
         "description": outfit.description,
-        "garments": [asdict(dataset.garments[item_id]) for item_id in outfit.garment_ids],
+        "garments": [
+            {
+                "id": garment.id,
+                "title": garment.title,
+                "description": garment.description,
+                "category": garment.category,
+            }
+            for garment in garments
+        ],
     }
 
 

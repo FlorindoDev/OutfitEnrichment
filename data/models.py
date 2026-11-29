@@ -1,6 +1,7 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 ImageReader = Callable[[str], bytes | None]
 
@@ -11,6 +12,7 @@ class Garment:
     title: str | None = None
     description: str | None = None
     category: str | None = None
+    metadata: Mapping[str, Any] | None = field(default=None, hash=False)
 
 
 @dataclass(frozen=True)
@@ -19,6 +21,8 @@ class Outfit:
     garment_ids: tuple[str, ...]
     title: str | None = None
     description: str | None = None
+    metadata: Mapping[str, Any] | None = field(default=None, hash=False)
+    source_record: Mapping[str, Any] | None = field(default=None, hash=False)
 
 
 @dataclass(frozen=True)

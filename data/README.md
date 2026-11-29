@@ -78,7 +78,13 @@ La sorgente legge uno split alla volta. Le varianti disponibili sono `nondisjoin
 
 ### Normalizzazione
 
-`PolyvoreNormalizer` abbina gli outfit e i capi ai rispettivi metadati tramite gli ID originali. Mantiene l'ordine dei capi in ogni outfit e crea una sola voce per ciascun capo dello split. Quando il titolo manca, usa il nome presente nel campo `url_name`, se disponibile. I campi testuali vuoti o assenti restano privi di valore.
+`PolyvoreNormalizer` abbina gli outfit e i capi ai rispettivi metadati tramite gli ID originali. Ordina `garment_ids` per indice e crea una sola voce per ciascun capo dello split. Nei campi normalizzati, quando il titolo manca usa `url_name`, se disponibile, e rappresenta i valori testuali vuoti o assenti con `None`.
+
+- `Outfit.metadata` contiene la voce originale di `polyvore_outfit_titles.json`, con campi come `title` e `url_name`.
+- `Outfit.source_record` contiene il record originale dello split, con `set_id` e `items`, inclusi `item_id` e `index` di ogni capo nell'ordine del file.
+- `Garment.metadata` contiene la voce originale di `polyvore_item_metadata.json`, inclusi `url_name`, `category_id`, `semantic_category`, `related` e `catgeories` (grafia del dataset).
+
+Le voci originali conservano i nomi delle chiavi, i tipi e i valori, comprese le stringhe vuote. Quando una voce manca dal file dei metadati, `metadata` vale `None`.
 
 ### Immagini
 

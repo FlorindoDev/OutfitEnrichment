@@ -100,24 +100,29 @@ class PolyvoreNormalizer:
             outfit_id = record["set_id"]
             items = sorted(record["items"], key=lambda item: item["index"])
             garment_ids = tuple(item["item_id"] for item in items)
-            metadata = raw.outfit_metadata.get(outfit_id, {})
+            outfit_metadata = raw.outfit_metadata.get(outfit_id)
+            metadata = outfit_metadata or {}
             outfits.append(
                 Outfit(
                     id=outfit_id,
                     garment_ids=garment_ids,
                     title=_text(metadata.get("title")) or _text(metadata.get("url_name")),
                     description=_text(metadata.get("description")),
+                    metadata=outfit_metadata,
+                    source_record=record,
                 )
             )
 
             for garment_id in garment_ids:
                 if garment_id not in garments:
-                    metadata = raw.garment_metadata.get(garment_id, {})
+                    garment_metadata = raw.garment_metadata.get(garment_id)
+                    metadata = garment_metadata or {}
                     garments[garment_id] = Garment(
                         id=garment_id,
                         title=_text(metadata.get("title")) or _text(metadata.get("url_name")),
                         description=_text(metadata.get("description")),
                         category=_text(metadata.get("semantic_category")),
+                        metadata=garment_metadata,
                     )
 
         return FashionDataset(

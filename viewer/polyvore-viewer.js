@@ -8,6 +8,7 @@
   const search = get("classified-search");
   const outfit = get("classified-outfit");
   const gallery = get("classified-garments");
+  const records = get("classified-records");
   const fields = ["occasion", "season", "style"];
   let rows = [];
   let index = 0;
@@ -41,6 +42,20 @@
     return item;
   }
 
+  function recordPanel(label, record) {
+    const panel = document.createElement("details");
+    const summary = document.createElement("summary");
+    const body = document.createElement("div");
+    const content = document.createElement("pre");
+    panel.className = "data-panel";
+    body.className = "extras";
+    summary.textContent = label;
+    content.textContent = JSON.stringify(record, null, 2);
+    body.append(content);
+    panel.append(summary, body);
+    return panel;
+  }
+
   async function show(position) {
     const row = rows[position];
     if (!row) return;
@@ -57,6 +72,7 @@
       get(`classified-${field}`).textContent = row[field] ?? "Sconosciuto";
     });
     gallery.replaceChildren();
+    records.replaceChildren();
     outfit.hidden = false;
     status.textContent = "Caricamento dei capi…";
     try {
@@ -67,12 +83,18 @@
         return;
       }
       if (!response.ok) throw new Error();
-      const data = await response.json();
+      const {garments, ...record} = await response.json();
       if (version !== selectionVersion) return;
-      get("classified-title").textContent = data.title || `Outfit ${data.id}`;
-      get("classified-meta").textContent = `ID ${data.id} · ${data.garments.length} articoli`;
-      get("classified-description").textContent = data.description || "";
-      gallery.replaceChildren(...data.garments.map(garmentCard));
+      get("classified-title").textContent = record.title || `Outfit ${record.id}`;
+      get("classified-meta").textContent = `ID ${record.id} · ${garments.length} articoli`;
+      get("classified-description").textContent = record.description || "";
+      gallery.replaceChildren(...garments.map(garmentCard));
+      records.replaceChildren(
+        recordPanel("Record normalizzato dell’outfit", record),
+        ...garments.map(({image_url, ...garment}) =>
+          recordPanel(`Record del capo · ${garment.title || garment.id}`, garment)
+        ),
+      );
       status.textContent = "";
     } catch {
       if (version === selectionVersion) status.textContent = "Impossibile recuperare i capi.";

@@ -63,8 +63,11 @@ class OutfitClassificationTest(unittest.TestCase):
         dataset = FashionDataset(
             source="polyvore",
             split="test",
-            outfits=[Outfit("1", ("10", "20"), "Preppy Grunge")],
-            garments={"10": Garment("10", "Combat boots"), "20": Garment("20", "Skirt")},
+            outfits=[Outfit("1", ("10", "20"), "Preppy Grunge", metadata={"url_name": "90s grunge"})],
+            garments={
+                "10": Garment("10", "Combat boots", metadata={"related": ["Lace-up boots"]}),
+                "20": Garment("20", "Skirt"),
+            },
             open_images=open_images,
         )
         examples = [{"outfit": {"title": "Summer holiday"}, "labels": {"season": "summer"}}]
@@ -96,8 +99,14 @@ class OutfitClassificationTest(unittest.TestCase):
 
         text = json.loads(state[0]["text"])
         self.assertEqual(text["examples"], examples)
-        self.assertEqual(text["target_outfit"]["title"], "Preppy Grunge")
-        self.assertEqual([garment["id"] for garment in text["target_outfit"]["garments"]], ["10", "20"])
+        self.assertEqual(text["target_outfit"], {
+            "title": "Preppy Grunge",
+            "description": None,
+            "garments": [
+                {"id": "10", "title": "Combat boots", "description": None, "category": None},
+                {"id": "20", "title": "Skirt", "description": None, "category": None},
+            ],
+        })
         self.assertEqual(state[1]["text"], "Photo of target garment 10")
         self.assertEqual(state[2]["image_url"]["url"], "data:image/jpeg;base64,/9j/2Q==")
         self.assertEqual(len(state), 3)
