@@ -24,17 +24,27 @@
 
 1. `classify_outfits` riceve un [FashionDataset](../data/README.md#formato-comune)
    e un [modello decisionale](../model/README.md#interfacce). Per ciascun
-   outfit prepara `target_outfit` con titolo, descrizione e metadati dei
-   capi nell'ordine del dataset.
-2. Se passi esempi annotati da JSON, il modulo aggiunge a ogni domanda gli
-   esempi del relativo campo e scarta da quella richiesta gli esempi
-   riferiti all'outfit in esame. Se il dataset fornisce un lettore di immagini, aggiunge
-   le foto disponibili in formato JPEG o PNG con il relativo ID capo.
-   L'archivio viene aperto una volta per l'intera iterazione.
-3. Il modulo fa **tre chiamate separate per outfit**, nell'ordine
-   `occasion`, `season`, `style`. In ciascuna invia i dati dell'outfit,
-   gli esempi del campo e una sola domanda di tipo `choice`, con le
-   classi del campo come `criteria`. Per lo stile chiede il valore dominante.
+   outfit prepara `target_outfit` con `title`, `description` e `garments`.
+   Ogni capo ha `id`, `title`, `description` e `category`, nell'ordine dei
+   capi nell'outfit. I valori mancanti sono `null`.
+2. Il modulo fa **tre chiamate separate per outfit**, nell'ordine
+   `occasion`, `season`, `style`. Ogni richiesta ha una sola domanda con
+   `type: "choice"`, il testo completo in `instructions` e le classi con le
+   relative definizioni in `criteria`, inclusa `unknown`. Per lo stile
+   chiede il valore dominante.
+3. In ogni chiamata, `state` contiene `target_outfit` e, se ci sono esempi
+   selezionati, `examples`. Con `--examples` il modulo seleziona quelli
+   del campo richiesto ed esclude quelli dell'outfit in esame. Ogni esempio
+   da JSON ha `outfit_id`, `outfit` (con la stessa struttura di
+   `target_outfit`) e `labels` con la classe annotata per il campo
+   (`unknown` se l'etichetta nel file è `null`). Con almeno un'immagine,
+   `state` è un array che inizia con questi dati serializzati come stringa
+   JSON in un blocco `text`. Seguono le griglie degli esempi e poi le foto
+   disponibili dei capi dell'outfit, nell'ordine dei capi. Ogni immagine
+   ha un blocco `text` con il relativo ID e un blocco `image_url` con un
+   data URL JPEG o PNG in Base64. In assenza di immagini, `state` è
+   direttamente un oggetto JSON. L'archivio delle foto dei capi viene
+   aperto una volta per l'intera iterazione, se disponibile.
 4. Per ogni domanda il modulo controlla che la risposta contenga una
    scelta prevista dai criteri. L'opzione tecnica `unknown` diventa
    `None` in Python. Una risposta assente o con un valore fuori tassonomia
@@ -43,17 +53,21 @@
 
 ### Esempio di richiesta con una foto
 
-Nella richiesta per lo stile, `state` contiene i metadati e le foto
-dell'outfit. `questions.style` contiene la domanda `choice` e le classi
-tra cui Jev può scegliere. L'esempio abbrevia i metadati, il Base64
-dell'immagine e l'elenco delle classi.
+L'esempio mostra il corpo del `POST` alla Decisions API per `style`,
+con due capi, una foto del primo capo e un esempio annotato senza griglia.
+I dati degli outfit sono illustrativi e il Base64 della foto è abbreviato.
+L'adattatore invia anche gli header `Content-Type: application/json` e
+`Authorization: Bearer <token>`.
 
 ```json
 {
   "model": "typesafe/jev-1.14",
   "state": [
-    {"type": "text", "text": "{\"target_outfit\":{\"title\":\"Preppy Grunge\"}}"},
-    {"type": "text", "text": "Photo of target garment 198418456"},
+    {
+      "type": "text",
+      "text": "{\"target_outfit\": {\"title\": \"Preppy Grunge\", \"description\": \"Lace-up boots and a pleated skirt.\", \"garments\": [{\"id\": \"10\", \"title\": \"Combat boots\", \"description\": \"Black lace-up boots.\", \"category\": \"shoes\"}, {\"id\": \"20\", \"title\": \"Pleated skirt\", \"description\": null, \"category\": \"bottoms\"}]}, \"examples\": [{\"outfit_id\": \"2\", \"outfit\": {\"title\": \"Grunge Layers\", \"description\": null, \"garments\": [{\"id\": \"30\", \"title\": \"Flannel shirt\", \"description\": null, \"category\": \"tops\"}, {\"id\": \"40\", \"title\": \"Distressed jeans\", \"description\": null, \"category\": \"bottoms\"}]}, \"labels\": {\"style\": \"grunge\"}}]}"
+    },
+    {"type": "text", "text": "Photo of target garment 10"},
     {
       "type": "image_url",
       "image_url": {"url": "data:image/jpeg;base64,/9j/4AAQ..."}
@@ -62,16 +76,28 @@ dell'immagine e l'elenco delle classi.
   "questions": {
     "style": {
       "type": "choice",
-      "instructions": "Choose the dominant aesthetic of the target outfit.",
+      "instructions": "Choose the dominant aesthetic of the target outfit using its title and the combination of garments. If several styles apply, choose the one best supported by the whole outfit. Choose unknown when evidence is insufficient.",
       "criteria": {
-        "grunge": "Combat boots, distressed denim and informal layering.",
-        "preppy": "Collegiate style, pleated skirts and loafers.",
-        "unknown": "Insufficient evidence to identify a dominant style."
+        "casual": "Relaxed, informal combinations such as a T-shirt, jeans and sneakers.",
+        "classic": "Traditional combinations such as a blazer, shirt, tailored trousers and loafers.",
+        "minimalist": "Clean lines, few details and a restrained color palette.",
+        "romantic": "Lace, ruffles, bows, flowing fabrics or a combination of delicate details.",
+        "boho": "Flowing silhouettes, embroidery, fringe, crochet or paisley.",
+        "preppy": "Collegiate references such as polos, argyle knitwear, pleated skirts and loafers.",
+        "grunge": "Combat boots, distressed denim, flannel and informal layering.",
+        "streetwear": "An urban-inspired combination of hoodies, oversized pieces, cargo pants, sneakers or graphics.",
+        "sporty": "Sports-inspired pieces such as tracksuits, track jackets or technical clothing.",
+        "glamorous": "A showy look with sequins, metallic finishes or statement accessories.",
+        "unknown": "The available evidence does not identify a dominant aesthetic."
       }
     }
   }
 }
 ```
+
+Se l'esempio annotato avesse una griglia, il blocco `text` con `Photo grid of
+example outfit 2` e il relativo `image_url` comparirebbero subito dopo il
+JSON iniziale, prima di `Photo of target garment 10`.
 
 Il classificatore legge la scelta in `response["answers"]["style"]["choice"]`.
 
